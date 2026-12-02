@@ -1,6 +1,7 @@
 # Repositório PÚBLICO: o GitHub Pages serve tudo o que está nele (o Jekyll ainda
 # transforma .md em página). Só sobem os formulários (index.html de cada pasta),
-# o CNAME e este arquivo. Nada interno, nada de cliente.
+# a imagem de prévia de link (assets/), o CNAME e este arquivo. Nada interno,
+# nada de cliente.
 *.md
 *.gs
 scripts/
