@@ -160,8 +160,8 @@
   </div>
 
   <div class="intro">
-    <p>Preencha três dados e marque a autorização. Para retirar o logotipo depois, basta avisar a Prassi.</p>
-    <div class="tag">Menos de 1 minuto · todos os campos são obrigatórios</div>
+    <p>Preencha os dados e marque se autoriza ou não. Quem autorizar pode pedir a retirada do logotipo quando quiser.</p>
+    <div class="tag">Menos de 1 minuto</div>
   </div>
 
   <!-- action = URL /exec do Apps Script (scripts/google-apps-script-autorizacao-marca.gs). Sem uma URL /exec real,
@@ -193,7 +193,7 @@
           <span class="err">Informe o nome da empresa.</span>
         </div>
         <div class="q">
-          <span class="qlabel">CNPJ <span class="req">*</span></span>
+          <span class="qlabel">CNPJ <span class="req" id="req-cnpj">*</span></span>
           <input type="text" name="CNPJ" required inputmode="numeric" placeholder="00.000.000/0000-00" maxlength="18">
           <span class="err">CNPJ inválido. Confira os números.</span>
         </div>
@@ -211,14 +211,15 @@
       <div class="q first" id="q-autoriza">
         <div class="termo" id="termo">Autorizo a Prassi Engenharia e Assessoria LTDA (CNPJ 51.901.128/0001-67) a exibir, sem custo, o nome e o logotipo da empresa acima no site prassiengenharia.com.br e em materiais institucionais da Prassi, como apresentações e propostas, identificando-a como empresa que é ou já foi atendida pela Prassi. O logotipo pode aparecer em uma só cor e no tamanho e estilo de cada peça, sem outra alteração. Esta autorização não transfere nenhum direito sobre a marca, não tem prazo e pode ser revogada a qualquer momento, por mensagem ou e-mail à Prassi, que retira o logotipo do site em até 5 dias úteis e deixa de usá-lo em materiais novos. Declaro que tenho poderes para autorizar em nome da empresa e reconheço como válido este aceite eletrônico (Medida Provisória 2.200-2/2001, art. 10, § 2º).<span class="v">Termo AUT-MARCA 1.0 · 07/12/2026</span></div>
         <div class="choices">
-          <label class="opt-row"><input type="checkbox" name="Autorizacao" value="Sim" required><span><strong>Li e autorizo</strong> o uso do nome e do logotipo da empresa nos termos acima. <span class="req">*</span></span></label>
+          <label class="opt-row"><input type="radio" name="Autorizacao" value="Sim"><span><strong>Li e autorizo</strong> o uso do nome e do logotipo da empresa nos termos acima.</span></label>
+          <label class="opt-row"><input type="radio" name="Autorizacao" value="Não"><span><strong>Não autorizo</strong> o uso do nome e do logotipo da empresa.</span></label>
         </div>
-        <span class="err">Para enviar, é preciso marcar a autorização.</span>
+        <span class="err">Marque uma das opções.</span>
       </div>
     </section>
 
     <div class="submit-wrap">
-      <button type="submit" class="send">Enviar autorização</button>
+      <button type="submit" class="send">Enviar resposta</button>
       <p class="footnote">Estes dados servem só para registrar a autorização. Ficam com a Prassi Engenharia e Assessoria enquanto o logotipo estiver em uso e, depois, pelo tempo necessário para comprovar a autorização. Acesso, correção ou exclusão: <a href="mailto:mauriciodiferreira@prassiengenharia.com.br">mauriciodiferreira@prassiengenharia.com.br</a> · <a href="https://prassiengenharia.com.br/privacidade" target="_blank" rel="noopener">Política de privacidade</a>.</p>
     </div>
   </form>
@@ -227,9 +228,9 @@
     <div class="mark">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
-    <div class="k mich">Autorização registrada</div>
+    <div class="k mich" id="thanks-k">Autorização registrada</div>
     <h2>Recebido. Obrigado.</h2>
-    <p>A sua autorização está registrada. Para retirar o logotipo quando quiser, basta avisar pelo WhatsApp ou pelo e-mail abaixo.</p>
+    <p id="thanks-p">A sua autorização está registrada. Para retirar o logotipo quando quiser, basta avisar pelo WhatsApp ou pelo e-mail abaixo.</p>
     <div class="sig">por Maurício di Ferreira · Engenheiro Químico</div>
   </div>
 
@@ -264,16 +265,25 @@
     cnpj.value = out;
   });
 
-  var caixa = form.elements['Autorizacao'];
-  caixa.addEventListener('change', function(){ caixa.closest('.opt-row').classList.toggle('checked', caixa.checked); });
+  /* Duas opções (Sim / Não). Quem recusa não precisa informar o CNPJ. */
+  var opcoes = form.querySelectorAll('input[name="Autorizacao"]');
+  function resposta(){ var r = form.querySelector('input[name="Autorizacao"]:checked'); return r ? r.value : ''; }
+  opcoes.forEach(function(o){
+    o.addEventListener('change', function(){
+      opcoes.forEach(function(x){ x.closest('.opt-row').classList.toggle('checked', x.checked); });
+      document.getElementById('req-cnpj').style.visibility = resposta() === 'Não' ? 'hidden' : '';
+      if (form.querySelector('.q.invalid')) valida();
+    });
+  });
 
   function marca(el, ok){ var q = el.closest('.q'); if (q) q.classList.toggle('invalid', !ok); return ok; }
   function valida(){
     var f = form.elements, ok = true;
     ok = marca(f['Empresa'], f['Empresa'].value.trim().length >= 2) && ok;
-    ok = marca(f['CNPJ'], cnpjOk(f['CNPJ'].value)) && ok;
+    var c = f['CNPJ'].value.trim();
+    ok = marca(f['CNPJ'], resposta() === 'Não' ? (c === '' || cnpjOk(c)) : cnpjOk(c)) && ok;
     ok = marca(f['Nome'], f['Nome'].value.trim().split(/\s+/).length >= 2) && ok;
-    ok = marca(caixa, caixa.checked) && ok;
+    ok = marca(document.getElementById('q-autoriza'), resposta() !== '') && ok;
     return ok;
   }
 
@@ -295,6 +305,10 @@
     btn.textContent = 'Enviando…'; btn.disabled = true;
     fetch(form.action, { method:'POST', body:new URLSearchParams(new FormData(form)), mode:'no-cors' })
       .then(function(){
+        if (resposta() === 'Não'){
+          document.getElementById('thanks-k').textContent = 'Resposta registrada';
+          document.getElementById('thanks-p').textContent = 'A sua resposta está registrada: a marca da sua empresa não será exibida. Se mudar de ideia, basta responder de novo ou avisar pelo WhatsApp ou pelo e-mail abaixo.';
+        }
         form.style.display = 'none';
         document.querySelector('.intro').style.display = 'none';
         document.querySelector('.hero').style.display = 'none';
@@ -302,7 +316,7 @@
         window.scrollTo({ top:0, behavior:'smooth' });
       })
       .catch(function(){
-        btn.textContent = 'Enviar autorização'; btn.disabled = false;
+        btn.textContent = 'Enviar resposta'; btn.disabled = false;
         alert('Não consegui enviar agora. Verifique a conexão e tente de novo, ou fale com a Prassi pelo WhatsApp.');
       });
   });
